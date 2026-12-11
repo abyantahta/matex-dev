@@ -15,11 +15,29 @@ class UpdateDnDeliveryDateRequest extends FormRequest
         return $this->user()?->can('updateDeliveryDate', $note) ?? false;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if ($this->has('rm_sj_number')) {
+            $this->merge([
+                'rm_sj_number' => trim((string) $this->input('rm_sj_number')),
+            ]);
+        }
+    }
+
     public function rules(): array
     {
         return [
             'delivery_date' => ['required', 'date'],
             'qty' => ['nullable', 'integer', 'min:1'],
+            'rm_sj_number' => ['required', 'string', 'max:100'],
+        ];
+    }
+
+    public function messages(): array
+    {
+        return [
+            'rm_sj_number.required' => 'Nomor surat jalan internal RM wajib diisi.',
+            'rm_sj_number.max' => 'Nomor surat jalan internal RM maksimal 100 karakter.',
         ];
     }
 

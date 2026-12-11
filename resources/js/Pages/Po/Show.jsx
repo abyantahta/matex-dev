@@ -1004,7 +1004,7 @@ export default function Show({ order, hideInternalHistory = false }) {
                                                                 )}
                                                                 className="text-sm text-ink-muted hover:text-brand"
                                                             >
-                                                                Ubah tanggal/qty
+                                                                Ubah tanggal/qty/SJ
                                                             </Link>
                                                         )}
                                                     {schedule.delivery_note.delivery_date && (
@@ -1024,7 +1024,7 @@ export default function Show({ order, hideInternalHistory = false }) {
                                                         rel="noreferrer"
                                                         className="font-medium text-ink-soft hover:underline"
                                                     >
-                                                        Reprint DN
+                                                        Preview DN
                                                     </a>
                                                 </div>
                                             )}

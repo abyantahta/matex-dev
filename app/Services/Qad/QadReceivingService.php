@@ -38,9 +38,11 @@ class QadReceivingService
      * just sends that increment's qty; QAD reduces its own open qty
      * incrementally per call, same as matex's own remaining-qty tracking.
      *
-     * packingslip = nomor DN Matex. effDate = tanggal surat jalan (DN
-     * terakhir sebelum konfirmasi keberangkatan), bukan waktu PPIC klik
-     * receive — delay OHP/QAD tidak boleh menggeser tanggal posting.
+     * Packing slip QAD = nomor DN Matex. QDoc receivePurchaseOrder ERP3_3
+     * memetakan field itu ke <psNbr> (bukan <packingslip> gaya eB2) —
+     * elemen yang tidak dikenal diabaikan diam-diam, jadi kedua nama
+     * dikirim. effDate = tanggal surat jalan (DN terakhir sebelum
+     * konfirmasi keberangkatan), bukan waktu PPIC klik receive.
      *
      * @param  array<int, array{line: int, qty: float}>  $lines
      * @return array{success: bool, payload: array, response: array}
@@ -129,6 +131,7 @@ class QadReceivingService
             <purchaseOrderReceive>
             <ordernum>{$poEsc}</ordernum>
             <packingslip>{$psEsc}</packingslip>
+            <psNbr>{$psEsc}</psNbr>
             <effDate>{$effDate}</effDate>
             <fillAll>false</fillAll>
             <move>true</move>{$lineXml}
@@ -154,6 +157,7 @@ class QadReceivingService
             'payload' => [
                 'po_number' => $poNumber,
                 'packingslip' => $packingSlip,
+                'ps_nbr' => $packingSlip,
                 'eff_date' => $effDate,
                 'lines' => $lines,
             ],

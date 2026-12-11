@@ -32,7 +32,14 @@ class ReceivingController extends Controller
             ->whereHas('deliverySchedule', fn ($q) => $q->where('status', ScheduleStatus::OhpOk))
             ->latest()
             ->get()
-            ->each->append(['received_qty', 'remaining_qty', 'is_fully_received', 'qad_error_message']);
+            ->each(function (DeliveryNote $note) {
+                $note->append(['received_qty', 'remaining_qty', 'is_fully_received', 'qad_error_message']);
+                $path = $note->ohpConfirmation?->sj_document_path;
+                $note->setAttribute(
+                    'sj_url',
+                    $path ? route('delivery-notes.preview-sj', $note) : null,
+                );
+            });
 
         $history = Receiving::query()
             ->with([

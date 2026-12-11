@@ -61,6 +61,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('delivery-notes', [DeliveryNoteController::class, 'index'])->name('delivery-notes.index');
     Route::get('delivery-notes/{delivery_note}', [DeliveryNoteController::class, 'show'])->name('delivery-notes.show');
     Route::get('delivery-notes/{delivery_note}/print', [DeliveryNoteController::class, 'print'])->name('delivery-notes.print');
+    Route::get('delivery-notes/{delivery_note}/sj', [DeliveryNoteController::class, 'previewSj'])->name('delivery-notes.preview-sj');
+    Route::get('delivery-notes/{delivery_note}/sj-file', [DeliveryNoteController::class, 'sjFile'])->name('delivery-notes.sj-file');
     Route::post('delivery-notes/{delivery_note}/confirm-shipment', [DeliveryNoteController::class, 'confirmShipment'])
         ->name('delivery-notes.confirm-shipment');
     Route::post('delivery-notes/{delivery_note}/confirm-ohp', [DeliveryNoteController::class, 'confirmOhp'])

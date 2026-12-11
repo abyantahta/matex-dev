@@ -62,6 +62,7 @@ export default function Show({ note, sjUrl, receivingEnabled, qtyCap }) {
     const dateForm = useForm({
         delivery_date: currentDeliveryDate,
         qty: String(note.qty ?? ''),
+        rm_sj_number: note.rm_sj_number || note.delivery_schedule?.rm_sj_number || '',
     });
     const liveTotal = (qtyCap?.other_qty || 0) + toNum(dateForm.data.qty);
     const poQty = qtyCap?.po_qty || 0;
@@ -101,7 +102,7 @@ export default function Show({ note, sjUrl, receivingEnabled, qtyCap }) {
                         rel="noreferrer"
                         className="pressable rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white hover:bg-ink-soft"
                     >
-                        Reprint DN
+                        Preview / Cetak DN
                     </a>
                 </div>
             }
@@ -167,12 +168,27 @@ export default function Show({ note, sjUrl, receivingEnabled, qtyCap }) {
 
                     {canEditDate && (
                         <section className="ui-panel p-5">
-                            <h3 className="font-semibold text-ink">Ubah Tanggal & Qty</h3>
+                            <h3 className="font-semibold text-ink">Ubah Tanggal, Qty & SJ Internal</h3>
                             <p className="mt-1 text-sm text-ink-muted">
-                                Default mengikuti plan. Ubah bila tanggal atau qty DN perlu
-                                disesuaikan, lalu reprint DN.
+                                Default mengikuti plan. Ubah bila tanggal, qty, atau nomor SJ
+                                internal perlu disesuaikan, lalu reprint DN.
                             </p>
-                            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end">
+                            <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-end">
+                                <div className="sm:w-64">
+                                    <InputLabel value="No. SJ Internal RM" />
+                                    <TextInput
+                                        className="mt-1 w-full"
+                                        placeholder="Contoh: SJ-RM-2026-001"
+                                        value={dateForm.data.rm_sj_number}
+                                        onChange={(e) =>
+                                            dateForm.setData('rm_sj_number', e.target.value)
+                                        }
+                                    />
+                                    <InputError
+                                        message={dateForm.errors.rm_sj_number}
+                                        className="mt-1"
+                                    />
+                                </div>
                                 <div className="sm:w-56">
                                     <InputLabel value="Tanggal DN" />
                                     <TextInput
@@ -205,7 +221,11 @@ export default function Show({ note, sjUrl, receivingEnabled, qtyCap }) {
                                 </div>
                                 <PrimaryButton
                                     className="bg-brand"
-                                    disabled={dateForm.processing || qtyOver}
+                                    disabled={
+                                        dateForm.processing ||
+                                        qtyOver ||
+                                        !String(dateForm.data.rm_sj_number || '').trim()
+                                    }
                                     onClick={() =>
                                         dateForm.post(
                                             route('delivery-notes.update-delivery-date', note.id),
@@ -318,16 +338,26 @@ export default function Show({ note, sjUrl, receivingEnabled, qtyCap }) {
                                 Oleh {note.ohp_confirmation.confirmer?.name} pada{' '}
                                 {new Date(note.ohp_confirmation.confirmed_at).toLocaleString('id-ID')}
                             </p>
-                            {sjUrl && (
+                            <div className="mt-2 flex flex-wrap gap-3">
                                 <a
-                                    href={sjUrl}
+                                    href={route('delivery-notes.print', note.id)}
                                     target="_blank"
                                     rel="noreferrer"
-                                    className="mt-2 inline-block text-sm font-medium text-brand hover:underline"
+                                    className="text-sm font-medium text-brand hover:underline"
                                 >
-                                    Lihat dokumen SJ
+                                    Preview DN
                                 </a>
-                            )}
+                                {sjUrl && (
+                                    <a
+                                        href={sjUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="text-sm font-medium text-brand hover:underline"
+                                    >
+                                        Lihat dokumen SJ
+                                    </a>
+                                )}
+                            </div>
                         </section>
                     )}
 
@@ -347,8 +377,12 @@ export default function Show({ note, sjUrl, receivingEnabled, qtyCap }) {
                         <section className="rounded-xl border border-emerald-200 bg-emerald-50 p-5">
                             <h3 className="font-semibold text-emerald-900">Receiving PPIC</h3>
                             <p className="mt-1 text-sm text-emerald-800">
-                                Proses receiving akan langsung di-push ke QAD. Packing
-                                slip = nomor DN, tanggal posting = tanggal surat jalan
+                                Preview DN dulu sebagai bahan acc. Stempel QAD OK baru
+                                muncul di preview setelah receive berhasil ke QAD.
+                            </p>
+                            <p className="mt-1 text-sm text-emerald-800">
+                                Packing slip = nomor DN, tanggal posting = tanggal surat
+                                jalan
                                 {currentDeliveryDate
                                     ? ` (${new Date(currentDeliveryDate).toLocaleDateString('id-ID')})`
                                     : ''}
@@ -360,6 +394,27 @@ export default function Show({ note, sjUrl, receivingEnabled, qtyCap }) {
                                     {formatQty(note.qty)} kg — sisa {formatQty(note.remaining_qty)} kg
                                 </p>
                             )}
+
+                            <div className="mt-3 flex flex-wrap gap-2">
+                                <a
+                                    href={route('delivery-notes.print', note.id)}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className="rounded-xl border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50"
+                                >
+                                    Preview DN
+                                </a>
+                                {sjUrl && (
+                                    <a
+                                        href={sjUrl}
+                                        target="_blank"
+                                        rel="noreferrer"
+                                        className="rounded-xl border border-emerald-300 bg-white px-3 py-2 text-sm font-semibold text-emerald-900 hover:bg-emerald-50"
+                                    >
+                                        Lihat SJ OHP
+                                    </a>
+                                )}
+                            </div>
 
                             {!partialOpen ? (
                                 <div className="mt-4 flex items-center gap-3">
@@ -424,6 +479,11 @@ export default function Show({ note, sjUrl, receivingEnabled, qtyCap }) {
                                 {!note.is_fully_received &&
                                     ` — sisa ${formatQty(note.remaining_qty)} kg`}
                             </p>
+                            {note.receivings.some((r) => r.qad_status === 'success') && (
+                                <p className="mt-1 text-sm text-ink-muted">
+                                    Preview / Cetak DN sekarang sudah menampilkan stempel QAD OK.
+                                </p>
+                            )}
                             <div className="mt-3 divide-y divide-line">
                                 {note.receivings.map((r) => (
                                     <div

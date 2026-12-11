@@ -45,7 +45,8 @@ export default function Index({ ready, history, receivingEnabled }) {
                 <div>
                     <h2 className="ui-section-title">Receiving PPIC</h2>
                     <p className="text-sm text-ink-muted">
-                        Receiving berdasarkan konfirmasi OHP, push ke QAD.
+                        Setelah OHP upload, preview DN dulu sebagai bahan acc receive.
+                        Stempel QAD OK baru muncul di preview setelah receive berhasil.
                     </p>
                 </div>
             }
@@ -121,6 +122,14 @@ export default function Index({ ready, history, receivingEnabled }) {
 
                                             {!receivingEnabled ? (
                                                 <div className="flex items-center gap-2">
+                                                    <a
+                                                        href={route('delivery-notes.print', note.id)}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="rounded-xl border border-line px-3 py-2 text-sm"
+                                                    >
+                                                        Preview DN
+                                                    </a>
                                                     <Link
                                                         href={route('delivery-notes.show', note.id)}
                                                         className="rounded-xl border border-line px-3 py-2 text-sm"
@@ -133,6 +142,24 @@ export default function Index({ ready, history, receivingEnabled }) {
                                                 </div>
                                             ) : !partialOpen ? (
                                                 <div className="flex items-center gap-2">
+                                                    <a
+                                                        href={route('delivery-notes.print', note.id)}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="rounded-xl border border-line px-3 py-2 text-sm"
+                                                    >
+                                                        Preview DN
+                                                    </a>
+                                                    {note.sj_url && (
+                                                        <a
+                                                            href={note.sj_url}
+                                                            target="_blank"
+                                                            rel="noreferrer"
+                                                            className="rounded-xl border border-line px-3 py-2 text-sm"
+                                                        >
+                                                            SJ OHP
+                                                        </a>
+                                                    )}
                                                     <Link
                                                         href={route('delivery-notes.show', note.id)}
                                                         className="rounded-xl border border-line px-3 py-2 text-sm"
@@ -218,6 +245,7 @@ export default function Index({ ready, history, receivingEnabled }) {
                                         <th className="px-4 py-3">Qty Diterima</th>
                                         <th className="px-4 py-3">QAD</th>
                                         <th className="px-4 py-3">Oleh</th>
+                                        <th className="px-4 py-3"></th>
                                     </tr>
                                 </thead>
                                 <tbody className="divide-y divide-line">
@@ -259,12 +287,27 @@ export default function Index({ ready, history, receivingEnabled }) {
                                                 )}
                                             </td>
                                             <td className="px-4 py-3">{r.receiver?.name}</td>
+                                            <td className="px-4 py-3">
+                                                {r.delivery_note?.id && (
+                                                    <a
+                                                        href={route(
+                                                            'delivery-notes.print',
+                                                            r.delivery_note.id,
+                                                        )}
+                                                        target="_blank"
+                                                        rel="noreferrer"
+                                                        className="text-sm font-medium text-brand hover:underline"
+                                                    >
+                                                        Preview DN
+                                                    </a>
+                                                )}
+                                            </td>
                                         </tr>
                                     ))}
                                     {!history.data.length && (
                                         <tr>
                                             <td
-                                                colSpan={6}
+                                                colSpan={7}
                                                 className="px-4 py-8 text-center text-ink-muted"
                                             >
                                                 Belum ada history receiving.

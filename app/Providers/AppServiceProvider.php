@@ -29,9 +29,7 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        if (config('app.env') === 'production') {
-            URL::forceScheme('https');
-        }
+        URL::forceScheme('https');
 
         if (filled(config('mail.always_to'))) {
             Mail::alwaysTo(config('mail.always_to'));

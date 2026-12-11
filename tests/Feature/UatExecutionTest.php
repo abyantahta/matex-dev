@@ -435,6 +435,56 @@ class UatExecutionTest extends TestCase
         ])->assertSessionHasErrors('sj_document');
     }
 
+    public function test_sj_preview_opens_inline_in_browser_tab(): void
+    {
+        Storage::fake('public');
+        $dn = $this->makeDn(ScheduleStatus::OhpOk);
+        Storage::disk('public')->put('sj-documents/preview-test.pdf', '%PDF-1.4 test');
+        $dn->ohpConfirmation()->create([
+            'confirmed_by' => 10,
+            'confirmed_at' => now(),
+            'sj_document_path' => 'sj-documents/preview-test.pdf',
+        ]);
+
+        $ppic = User::findOrFail(3);
+
+        $this->actingAs($ppic)
+            ->get(route('delivery-notes.preview-sj', $dn))
+            ->assertOk()
+            ->assertHeader('content-type', 'text/html; charset=UTF-8')
+            ->assertSee('Preview SJ')
+            ->assertDontSee('attachment', false);
+
+        $file = $this->actingAs($ppic)->get(route('delivery-notes.sj-file', $dn));
+        $file->assertOk();
+        $this->assertStringContainsString('inline', (string) $file->headers->get('content-disposition'));
+        $this->assertStringNotContainsString('attachment', (string) $file->headers->get('content-disposition'));
+        $this->assertStringContainsString('pdf', strtolower((string) $file->headers->get('content-type')));
+
+        $this->actingAs($ppic)
+            ->get(route('delivery-notes.print', $dn))
+            ->assertOk()
+            ->assertHeader('content-disposition', 'inline');
+    }
+
+    public function test_rm_can_edit_dn_internal_sj_while_planned(): void
+    {
+        $dn = $this->makeDn(ScheduleStatus::Planned);
+        $rm = User::findOrFail(11);
+
+        $this->actingAs($rm)->post(route('delivery-notes.update-delivery-date', $dn), [
+            'delivery_date' => '2026-12-08',
+            'qty' => 15,
+            'rm_sj_number' => 'SJ-EDIT-001',
+        ])->assertRedirect();
+
+        $dn->refresh();
+        $this->assertSame('SJ-EDIT-001', $dn->rm_sj_number);
+        $this->assertSame('SJ-EDIT-001', $dn->deliverySchedule->fresh()->rm_sj_number);
+        $this->assertSame('2026-12-08', $dn->delivery_date->toDateString());
+        $this->assertSame(15, $dn->qty);
+    }
+
     // ---------------------------------------------------------------
     // RCV-05 — receiving qty cannot exceed the DN's remaining qty.
     // ---------------------------------------------------------------

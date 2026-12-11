@@ -129,6 +129,22 @@ class DeliveryNote extends Model
         return $this->remaining_qty <= 0;
     }
 
+    /**
+     * Receiving warehouse pertama yang sukses terposting QAD — dipakai
+     * stempel digital "QAD OK" di cetakan DN.
+     */
+    public function warehouseReceipt(): ?Receiving
+    {
+        $posted = $this->relationLoaded('receivings')
+            ? $this->receivings
+            : $this->receivings()->with('receiver')->get();
+
+        return $posted
+            ->filter(fn (Receiving $r) => $r->isPosted())
+            ->sortBy('received_at')
+            ->first();
+    }
+
     public function scopeVisibleTo(Builder $query, User $user): Builder
     {
         return $query

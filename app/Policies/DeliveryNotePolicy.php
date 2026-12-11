@@ -32,8 +32,13 @@ class DeliveryNotePolicy
 
     public function print(User $user, DeliveryNote $deliveryNote): bool
     {
-        return $user->hasRole(UserRole::SupplierRm, UserRole::Purchasing, UserRole::Admin, UserRole::Ppic)
-            && $this->view($user, $deliveryNote);
+        return $user->hasRole(
+            UserRole::SupplierRm,
+            UserRole::SupplierOhp,
+            UserRole::Purchasing,
+            UserRole::Admin,
+            UserRole::Ppic,
+        ) && $this->view($user, $deliveryNote);
     }
 
     public function updateDeliveryDate(User $user, DeliveryNote $deliveryNote): bool

@@ -16,7 +16,7 @@
             max-width: 800px;
             margin: 0 auto;
             border: 2px solid #0f172a;
-            padding: 28px;
+            padding: 28px 28px 36px;
         }
         .header {
             display: flex;
@@ -71,17 +71,58 @@
             margin-top: 28px;
             display: flex;
             justify-content: space-between;
-            gap: 24px;
+            align-items: stretch;
+            gap: 12px;
         }
         .sign {
-            width: 42%;
+            width: 32%;
             text-align: center;
             font-size: 12px;
         }
+        .sign-title {
+            font-size: 11px;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #334155;
+            min-height: 28px;
+        }
+        .sign-body {
+            min-height: 118px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
         .sign .line {
-            margin-top: 64px;
+            margin-top: 8px;
             border-top: 1px solid #94a3b8;
             padding-top: 6px;
+            font-size: 11px;
+            color: #475569;
+        }
+        .handwritten {
+            font-family: "Segoe Script", "Comic Sans MS", cursive;
+            font-size: 16px;
+            color: #1e3a8a;
+            margin-bottom: 6px;
+        }
+        .stamp-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+            gap: 4px;
+        }
+        .sdi-stamp {
+            width: 92px;
+            height: 92px;
+            transform: rotate(-8deg);
+        }
+        .stamp-meta {
+            font-size: 9px;
+            line-height: 1.35;
+            color: #334155;
         }
         .barcode {
             margin-top: 16px;
@@ -110,9 +151,15 @@
     </style>
 </head>
 <body>
+    @php
+        $warehouseReceipt = $warehouseReceipt ?? $note->warehouseReceipt();
+        $previewSignatures = $previewSignatures ?? [];
+    @endphp
+    @unless (! empty($hideActions))
     <div class="actions">
         <button onclick="window.print()">Cetak DN</button>
     </div>
+    @endunless
 
     <div class="sheet">
         <div class="header">
@@ -186,12 +233,37 @@
 
         <div class="footer">
             <div class="sign">
-                <div>Dikirim oleh</div>
+                <div class="sign-title">Dikirim oleh</div>
+                <div class="sign-body">
+                    @if (! empty($previewSignatures['rm']))
+                        <div class="handwritten">{{ $previewSignatures['rm'] }}</div>
+                    @endif
+                </div>
                 <div class="line">Supplier RM</div>
             </div>
             <div class="sign">
-                <div>Diterima oleh</div>
+                <div class="sign-title">Diterima oleh</div>
+                <div class="sign-body">
+                    @if (! empty($previewSignatures['ohp']))
+                        <div class="handwritten">{{ $previewSignatures['ohp'] }}</div>
+                    @endif
+                </div>
                 <div class="line">Supplier OHP</div>
+            </div>
+            <div class="sign">
+                <div class="sign-title">Sankei Dharma Indonesia</div>
+                <div class="sign-body">
+                    @if ($warehouseReceipt)
+                        <div class="stamp-wrap">
+                            @include('dn.partials.sdi-qad-ok-stamp')
+                            <div class="stamp-meta">
+                                {{ $warehouseReceipt->receiver?->name ?? 'Warehouse' }}<br>
+                                {{ $warehouseReceipt->received_at?->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB
+                            </div>
+                        </div>
+                    @endif
+                </div>
+                <div class="line">Warehouse SDI</div>
             </div>
         </div>
     </div>

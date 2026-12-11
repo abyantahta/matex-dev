@@ -14,9 +14,12 @@ use App\Models\DeliveryNote;
 use App\Models\DeliverySchedule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as HttpResponse;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class DeliveryNoteController extends Controller
 {
@@ -68,8 +71,8 @@ class DeliveryNoteController extends Controller
 
         return Inertia::render('Dn/Show', [
             'note' => $deliveryNote,
-            'sjUrl' => $deliveryNote->ohpConfirmation
-                ? asset('storage/'.$deliveryNote->ohpConfirmation->sj_document_path)
+            'sjUrl' => $deliveryNote->ohpConfirmation?->sj_document_path
+                ? route('delivery-notes.preview-sj', $deliveryNote)
                 : null,
             'receivingEnabled' => (bool) config('qad.receiving_enabled'),
             'qtyCap' => [
@@ -80,7 +83,7 @@ class DeliveryNoteController extends Controller
         ]);
     }
 
-    public function print(DeliveryNote $deliveryNote): View
+    public function print(DeliveryNote $deliveryNote): HttpResponse
     {
         $this->authorize('print', $deliveryNote);
 
@@ -88,9 +91,69 @@ class DeliveryNoteController extends Controller
             'purchaseOrder.supplierRm',
             'purchaseOrderItem.item',
             'deliverySchedule.ohpSupplier',
+            'receivings.receiver',
         ]);
 
-        return view('dn.print', ['note' => $deliveryNote]);
+        return response()
+            ->view('dn.print', [
+                'note' => $deliveryNote,
+                'warehouseReceipt' => $deliveryNote->warehouseReceipt(),
+            ])
+            ->header('Content-Type', 'text/html; charset=UTF-8')
+            ->header('Content-Disposition', 'inline');
+    }
+
+    public function previewSj(DeliveryNote $deliveryNote): View
+    {
+        $this->authorize('view', $deliveryNote);
+
+        [$path, $ext] = $this->sjDocument($deliveryNote);
+
+        return view('dn.sj-preview', [
+            'note' => $deliveryNote,
+            'fileUrl' => route('delivery-notes.sj-file', $deliveryNote),
+            'isImage' => in_array($ext, ['jpg', 'jpeg', 'png', 'gif', 'webp'], true),
+            'mime' => $this->sjMime($path, $ext),
+        ]);
+    }
+
+    public function sjFile(DeliveryNote $deliveryNote): BinaryFileResponse
+    {
+        $this->authorize('view', $deliveryNote);
+
+        [$path, $ext] = $this->sjDocument($deliveryNote);
+        $filename = 'SJ-'.$deliveryNote->dn_number.'.'.$ext;
+
+        return response()->file(Storage::disk('public')->path($path), [
+            'Content-Type' => $this->sjMime($path, $ext),
+            'Content-Disposition' => 'inline; filename="'.$filename.'"',
+            'X-Content-Type-Options' => 'nosniff',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
+     * @return array{0: string, 1: string}
+     */
+    private function sjDocument(DeliveryNote $deliveryNote): array
+    {
+        $deliveryNote->loadMissing('ohpConfirmation');
+        $path = $deliveryNote->ohpConfirmation?->sj_document_path;
+        abort_unless($path && Storage::disk('public')->exists($path), 404);
+
+        return [$path, strtolower(pathinfo($path, PATHINFO_EXTENSION))];
+    }
+
+    private function sjMime(string $path, string $ext): string
+    {
+        return match ($ext) {
+            'pdf' => 'application/pdf',
+            'jpg', 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+            default => Storage::disk('public')->mimeType($path) ?: 'application/octet-stream',
+        };
     }
 
     public function confirmShipment(DeliveryNote $deliveryNote, ConfirmShipment $action): RedirectResponse
@@ -127,6 +190,7 @@ class DeliveryNoteController extends Controller
         $data = $request->validated();
         $payload = [
             'delivery_date' => $data['delivery_date'],
+            'rm_sj_number' => trim($data['rm_sj_number']),
         ];
 
         if (array_key_exists('qty', $data) && $data['qty'] !== null) {
@@ -135,10 +199,14 @@ class DeliveryNoteController extends Controller
 
         $deliveryNote->update($payload);
 
-        if (isset($payload['qty']) && $deliveryNote->deliverySchedule) {
-            $deliveryNote->deliverySchedule->update([
-                'qty_confirmed' => $payload['qty'],
-            ]);
+        if ($deliveryNote->deliverySchedule) {
+            $schedulePayload = [
+                'rm_sj_number' => $payload['rm_sj_number'],
+            ];
+            if (isset($payload['qty'])) {
+                $schedulePayload['qty_confirmed'] = $payload['qty'];
+            }
+            $deliveryNote->deliverySchedule->update($schedulePayload);
         }
 
         return back()->with('success', 'Surat jalan diperbarui. Silakan reprint DN.');
